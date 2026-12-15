@@ -51,6 +51,23 @@ To apply supported safe Python lint fixes locally before committing:
 .venv/bin/python -m pytest -q tests
 ```
 
-Review the edits in GitHub Desktop before committing. Ruff does not fix arbitrary logic bugs. No AI agent runs locally in this setup.
+Review the edits in GitHub Desktop before committing. Ruff does not fix arbitrary logic bugs. See the local AI section below for an optional repair tool.
 
 For Windows Git Bash use `python -m venv .venv` and `.venv/Scripts/python.exe` in place of `.venv/bin/python`; use the same chmod and git config commands. Hooks can be bypassed with Git's no-verify option, so enforce required cloud checks on protected branches for team usage.
+
+## Local AI bug fixing with Ollama
+
+Run these commands on macOS after installing Ollama and the local checks above:
+
+```bash
+ollama pull qwen2.5-coder:7b
+python3 -m venv .venv-aider
+.venv-aider/bin/python -m pip install aider-chat
+bash automation/local-ai-fix.sh
+```
+
+Aider runs Ruff and pytest, sends failures and relevant code to the selected local model, and can edit files to attempt a fix. It does not automatically commit or push. Review its edits and rerun the checks before committing in GitHub Desktop. This command is manual, not part of the pre-push hook. Its fixes are not guaranteed, and existing tests determine what failures are visible.
+
+Ollama must be running at http://127.0.0.1:11434. To use another already-pulled model set `LOCAL_AI_MODEL`; for example `LOCAL_AI_MODEL=qwen2.5:14b bash automation/local-ai-fix.sh`. For an Ollama server on your trusted LAN, set `OLLAMA_API_BASE` to its address. Do not expose an unauthenticated Ollama port to the public internet.
+
+The cloud AI workflow remains separate and still requires its own key; it is not needed for local repair.
