@@ -71,3 +71,17 @@ Aider runs Ruff and pytest, sends failures and relevant code to the selected loc
 Ollama must be running at http://127.0.0.1:11434. To use another already-pulled model set `LOCAL_AI_MODEL`; for example `LOCAL_AI_MODEL=qwen2.5:14b bash automation/local-ai-fix.sh`. For an Ollama server on your trusted LAN, set `OLLAMA_API_BASE` to its address. Do not expose an unauthenticated Ollama port to the public internet.
 
 The cloud AI workflow remains separate and still requires its own key; it is not needed for local repair.
+
+### Use vLLM instead of Ollama
+
+A running vLLM OpenAI-compatible server can be used with the same local repair command:
+
+```bash
+export LOCAL_AI_BACKEND=vllm
+export VLLM_API_BASE=http://SERVER_IP:PORT/v1
+export LOCAL_AI_MODEL='MODEL_ID_FROM_V1_MODELS'
+# Set VLLM_API_KEY only if the server requires authentication.
+bash automation/local-ai-fix.sh
+```
+
+Replace the example endpoint with the actual host and port. Query `/v1/models` to find the exact model ID. This sends repository content to the configured server. Do not commit API keys. Test the connection and review all AI edits; vLLM model capability and context limits determine results.
