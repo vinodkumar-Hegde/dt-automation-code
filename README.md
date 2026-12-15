@@ -26,3 +26,31 @@ This repository is public. Do not push confidential code or real credentials.
 The configured model is `qwen/qwen3-coder:free` via OpenRouter. Free capacity and model availability can change and requests can be rate-limited. Code and prompts are transmitted to OpenRouter and its upstream model provider. This workflow uses GitHub-hosted compute and is not fully self-hosted.
 
 The AI workflow is a demo: it has not been validated with a real key. It can propose changes in a patch, but it does not create a pull request, guarantee test execution, or automatically merge changes. Review patches and run project-specific tests manually. GitHub's job token has read-only permissions, and repository checkout credentials are not persisted. Only run this on trusted code: an agent with shell access can read the model API key during execution.
+
+## Local checks before push (GitHub Desktop)
+
+These checks use the code in the commits being pushed, not uncommitted files. They run Ruff and tests in `tests/`. If no tests directory exists they report that no application tests ran. The cloud workflow runs additional Semgrep, Gitleaks and Trivy scans.
+
+For macOS, clone this repository using GitHub Desktop. In GitHub Desktop, choose Repository → Open in Terminal, then run once:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-local.txt
+chmod +x .githooks/pre-push
+git config --local core.hooksPath .githooks
+```
+
+Setting `core.hooksPath` replaces any other hooks path configured for this repository. Hooks are local to your clone and must be installed separately by each developer.
+
+In GitHub Desktop, commit your changes and click Push origin. Git runs Ruff and pytest on a temporary copy of each commit being pushed. If a check fails, the push is blocked and its output appears in GitHub Desktop. Fix the problem, make a new commit, and push again. GitHub Desktop does not re-run tests automatically after a failure; retry the push.
+
+To apply supported safe Python lint fixes locally before committing:
+
+```bash
+.venv/bin/python -m ruff check . --fix
+.venv/bin/python -m pytest -q tests
+```
+
+Review the edits in GitHub Desktop before committing. Ruff does not fix arbitrary logic bugs. No AI agent runs locally in this setup.
+
+For Windows Git Bash use `python -m venv .venv` and `.venv/Scripts/python.exe` in place of `.venv/bin/python`; use the same chmod and git config commands. Hooks can be bypassed with Git's no-verify option, so enforce required cloud checks on protected branches for team usage.
