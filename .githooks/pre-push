@@ -1,0 +1,40 @@
+#!/bin/sh
+# Validate the exact local commit being pushed. Git supplies one line per ref.
+set -eu
+root=$(git rev-parse --show-toplevel)
+if [ -x "$root/.venv/bin/python" ]; then
+  py="$root/.venv/bin/python"
+elif [ -x "$root/.venv/Scripts/python.exe" ]; then
+  py="$root/.venv/Scripts/python.exe"
+else
+  echo "Local checks not installed. See README: Local checks before push." >&2
+  exit 1
+fi
+if ! "$py" -m ruff --version >/dev/null 2>&1 || ! "$py" -m pytest --version >/dev/null 2>&1; then
+  echo "Missing local tools. Install requirements-local.txt in .venv." >&2
+  exit 1
+fi
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  kind=$(git cat-file -t "$local_sha")
+  if [ "$kind" != commit ]; then
+    echo "Only commit refs can be checked; push tags separately after review." >&2
+    exit 1
+  fi
+  dir=$(mktemp -d)
+  trap 'rm -rf "$dir"' EXIT HUP INT TERM
+  echo "Checking committed snapshot $local_sha ($local_ref)"
+  git archive "$local_sha" | tar -x -C "$dir"
+  (
+    cd "$dir"
+    "$py" -m ruff check .
+    if [ -d tests ]; then
+      "$py" -m pytest -q tests
+    else
+      echo "No tests/ directory in this commit: application tests were not run."
+    fi
+  )
+  rm -rf "$dir"
+  trap - EXIT HUP INT TERM
+done
+echo "Local checks passed; Git may now push."
